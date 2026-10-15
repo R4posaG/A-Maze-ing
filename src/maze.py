@@ -1,2 +1,2 @@
-class Maze()
+class Maze():
     pass
