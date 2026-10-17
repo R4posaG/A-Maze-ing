@@ -41,28 +41,36 @@ def main() -> None:
             next_cell = gen_direction()
 
         if next_cell == "N":
-            matrix[entry_r][entry_c] &= ~Maze.north
-            entry_r -= 1
-            matrix[entry_r][entry_c] &= ~Maze.south
+            if tuple((entry_r -1, entry_c)) not in path_list:
+                matrix[entry_r][entry_c] &= ~Maze.north
+                entry_r -= 1
+                matrix[entry_r][entry_c] &= ~Maze.south
+                path_list.append((entry_r, entry_c))
 
         elif next_cell == "L":
-            matrix[entry_r][entry_c] &= ~Maze.east
-            entry_c += 1
-            matrix[entry_r][entry_c] &= ~Maze.west
+            if tuple((entry_r, entry_c + 1)) not in path_list:
+                matrix[entry_r][entry_c] &= ~Maze.east
+                entry_c += 1
+                matrix[entry_r][entry_c] &= ~Maze.west
+                path_list.append((entry_r, entry_c))
 
         elif next_cell == "S":
-            matrix[entry_r][entry_c] &= ~Maze.south
-            entry_r += 1
-            matrix[entry_r][entry_c] &= ~Maze.north
+            if tuple((entry_r + 1, entry_c)) not in path_list:
+                matrix[entry_r][entry_c] &= ~Maze.south
+                entry_r += 1
+                matrix[entry_r][entry_c] &= ~Maze.north
+                path_list.append((entry_r, entry_c))
 
         else: #next_cell == "W"
-            matrix[entry_r][entry_c] &= ~Maze.west
-            entry_c -= 1
-            matrix[entry_r][entry_c] &= ~Maze.east
-    
-        path_list.append((entry_r, entry_c))
+            if tuple((entry_r, entry_c -1)) not in path_list:
+                matrix[entry_r][entry_c] &= ~Maze.west
+                entry_c -= 1
+                matrix[entry_r][entry_c] &= ~Maze.east
+                path_list.append((entry_r, entry_c))
 
-    print(path_list)
+
+
+    print(path_list, end="\n\n")
 
     for r in matrix:
         print(r)
