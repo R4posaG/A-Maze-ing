@@ -2,27 +2,25 @@ import sys
 
 
 def read_config_file(file_name: str) -> dict[str: str]:
-    config_dict: dict [str: str] = {"WIDTH":"",
-                                "HEIGHT":"",
-                                "ENTRY":"",
-                                "EXIT":"",
-                                "OUTPUT_FILE":"",
-                                "PERFECT":""}
+    config_dict: dict [str: str] = {
+        "WIDTH":"", "HEIGHT":"", "ENTRY":"",
+        "EXIT":"", "OUTPUT_FILE":"", "PERFECT":""
+        }
 
-    with open (file_name) as cfg:
-        for r in cfg.readlines():
+    with open(file_name) as cfg:
+        for line in cfg.readlines():
 
-            if r[0] == "#":
+            if line[0] == "#":
                 continue
 
-            r = r.strip("\n")
-            sep = r.find("=")
-            k = r[:sep]
-            v = r[sep+1:]
+            line = line.strip("\n")
+            sep = line.find("=")
+            k = line[:sep]
+            v = line[sep+1:]
 
             if sep <= 0 or k == "" or v == "" or k not in config_dict.keys():
                 print("\nError: Invalid data in configuration file.\n"
-                      f"Expected: 'KEY=VALUE'. Got '{r}'\n")
+                      f"Expected: 'KEY=VALUE'. Got '{line}'\n")
                 sys.exit(1)
 
             elif k == "WIDTH" or k == "HEIGHT":
@@ -31,7 +29,7 @@ def read_config_file(file_name: str) -> dict[str: str]:
                     config_dict[k] = v
                 except ValueError as ve:
                     print("\nError: Invalid data in configuration file.\n"
-                          f"'{r}': {str(ve).capitalize()}\n")
+                          f"'{line}': {str(ve).capitalize()}\n")
                     sys.exit(1)
 
             elif (k == "ENTRY" or k == "EXIT"):
@@ -40,7 +38,7 @@ def read_config_file(file_name: str) -> dict[str: str]:
                     config_dict[k] = v
                 except ValueError as ve:
                     print("\nError: Invalid data in configuration file.\n"
-                            f"'{r}': {str(ve).capitalize()}\n")
+                            f"'{line}': {str(ve).capitalize()}\n")
                     sys.exit(1)
 
             elif k == "OUTPUT_FILE" and v.rfind(".txt") < 0:
