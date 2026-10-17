@@ -1,63 +1,43 @@
-import sys
 
 
-def read_config_file(file_name: str) -> dict[str: str]:
-    config_dict: dict [str: str] = {
-        "WIDTH":"", "HEIGHT":"", "ENTRY":"",
-        "EXIT":"", "OUTPUT_FILE":"", "PERFECT":""
+def read_config_file(file_name: str) -> dict[str, str]:
+    """Reads and parses file configurations"""
+    config_dict: dict[str, str] = {}
+    required_keys: list[str] = {
+        "WIDTH", "HEIGHT", "ENTRY",
+        "EXIT", "OUTPUT_FILE", "PERFECT"
         }
 
-    with open(file_name) as cfg:
-        for line in cfg.readlines():
+    try:
+        with open(file_name) as file:
+            for line in file:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
 
-            if line[0] == "#":
-                continue
+                parts: list[str] = line.split("=")
+                if len(parts) != 2:
+                    raise ValueError()
+                
+                key = parts[0].strip()
+                value = parts[2].strip()
 
-            line = line.strip("\n")
-            sep = line.find("=")
-            k = line[:sep]
-            v = line[sep+1:]
+                if not key or not value or key not in required_keys:
+                    raise ValueError()
 
-            if sep <= 0 or k == "" or v == "" or k not in config_dict.keys():
-                print("\nError: Invalid data in configuration file.\n"
-                      f"Expected: 'KEY=VALUE'. Got '{line}'\n")
-                sys.exit(1)
+                if key in config_dict:
+                    raise ValueError()
 
-            elif k == "WIDTH" or k == "HEIGHT":
-                try:
-                    v = int(v)
-                    config_dict[k] = v
-                except ValueError as ve:
-                    print("\nError: Invalid data in configuration file.\n"
-                          f"'{line}': {str(ve).capitalize()}\n")
-                    sys.exit(1)
+                config_dict[key] = value            
+    except FileNotFoundError as e:
+        raise FileNotFoundError(
+            f"Configuration file not found: {file_name}") from e
+    except PermissionError as e:
+        raise PermissionError(
+            f"Permission to read file denied: {file_name}") from e
 
-            elif (k == "ENTRY" or k == "EXIT"):
-                try:
-                    [int(n) for n in v.split(",")]
-                    config_dict[k] = v
-                except ValueError as ve:
-                    print("\nError: Invalid data in configuration file.\n"
-                            f"'{line}': {str(ve).capitalize()}\n")
-                    sys.exit(1)
-
-            elif k == "OUTPUT_FILE" and v.rfind(".txt") < 0:
-                print("\nError: Invalid data in configuration file.\n"
-                      f"Unsuported file extension. '{v}'\n")
-                sys.exit(1)
-
-            elif k == "PERFECT":
-                if v != "True" and v != "False":
-                    print("\nError: Invalid data in configuration file.\n"
-                        f"'{v}' Must be either 'True or 'False'.\n")
-                    sys.exit(1)
-                else:
-                    if v == "True":
-                        v = True
-                    else:
-                        v = False
-
-            else:
-                config_dict[k] = v
+    missing: list[str] = required_keys - config_dict.keys()
+    if missing:
+        raise ValueError("Missing configuration keys")  
 
     return config_dict
