@@ -46,10 +46,16 @@ def read_config_file(file_name: str) -> dict[str: str]:
                       f"Unsuported file extension. '{v}'\n")
                 sys.exit(1)
 
-            elif k == "PERFECT" and v != "True" and v != "False":
-                print("\nError: Invalid data in configuration file.\n"
-                      f"'{v}' Must be either 'True or 'False'.\n")
-                sys.exit(1)
+            elif k == "PERFECT":
+                if v != "True" and v != "False":
+                    print("\nError: Invalid data in configuration file.\n"
+                        f"'{v}' Must be either 'True or 'False'.\n")
+                    sys.exit(1)
+                else:
+                    if v == "True":
+                        v = True
+                    else:
+                        v = False
 
             else:
                 config_dict[k] = v

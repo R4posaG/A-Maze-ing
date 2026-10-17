@@ -5,7 +5,7 @@ import numpy
 
 def main() -> None:
 
-    configs = src.read_config_file(sys.argv[1])
+    configs: dict = src.read_config_file(sys.argv[1])
     
     # for k, v in config_dict.items():
         # print(f"{k}: {v}")
