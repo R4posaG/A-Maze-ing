@@ -3,6 +3,94 @@ import numpy
 import random
 
 
+class Maze():
+    NORTH = 1   # 0001
+    EAST = 2    # 0010
+    SOUTH = 4   # 0100
+    WEST = 8    # 1000
+
+    OPOSITE = {NORTH:SOUTH, EAST:WEST, SOUTH:NORTH, WEST:EAST}
+
+    MOVE = {NORTH:(-1, 0), EAST:(0, 1), SOUTH:(1, 0), WEST:(0, -1)}
+
+
+def gen_direction() -> str:
+    return random.choice(["N", "E", "S", "W"])
+
+
+def move_a_cell(r, c, visited, matrix, direction):
+    dr, dc = Maze.MOVE[direction]
+    next_r = r + dr
+    next_c = c + dc
+
+    # if (next_r, next_c) not in visited:
+    matrix[r][c] &= ~direction
+    r = next_r
+    c = next_c
+    matrix[r][c] &= ~Maze.OPOSITE[direction]
+    if (r, c) not in visited:
+        visited.append((r, c))
+
+    return r, c
+
+
+def generate_maze(configs: Config) -> None:
+
+    path_list: list[tuple[int,int]] = []
+
+    matrix = numpy.random.randint(15, 16, size=(configs.height, configs.width))
+    entry_c, entry_r = configs.entry
+    exit_c, exit_r = configs.exit
+
+    path_list.append((entry_r, entry_c))
+
+    # for r in matrix:
+    #     print(r)
+    # print()
+
+    directions = {"N": Maze.NORTH, "E": Maze.EAST, "S": Maze.SOUTH, "W": Maze.WEST}
+
+    while (entry_r, entry_c) != (exit_r, exit_c):
+        next_cell = gen_direction()
+
+        while ((entry_r == 0 and next_cell == "N")
+            or (entry_r == configs.height - 1 and next_cell == "S")
+            or (entry_c == 0 and next_cell == "W" )
+            or (entry_c == configs.width - 1 and next_cell == "E")):
+            next_cell = gen_direction()
+
+        direction = directions[next_cell]
+        entry_r, entry_c = move_a_cell(entry_r, entry_c, path_list, matrix, direction)
+
+    print(path_list, end="\n\n")
+
+    for r in matrix:
+        # com os numeros decimais as linhas com numeros acima de 10 ficavam maiores que as linhas so com numeros abaixo de 9
+        hex_row = "[" + " ".join(f"{cell:x}" for cell in r) + "]"
+        print(hex_row)
+    print()
+
+
+def main() -> None:
+    print("\n\n=== A-Maze-ing ===\n\n")
+
+    try:
+        configs = Config.read_config_file("config.txt")
+    except ValueError as e:
+        print(f"Caught ValueError: {e}")
+
+    generate_maze(configs)
+
+    # print(configs.KEYS)
+
+    # generate_window()
+
+
+if __name__ == "__main__":
+    main()
+
+
+
 """
 import mlx
 
@@ -58,90 +146,3 @@ def generate_window() -> None:
         print(f"Erro no motor gráfico: {e}", file=sys.stderr)
         sys.exit(1)
 """
-
-class Maze():
-    north = 1
-    east = 2
-    south = 4
-    west = 8
-
-
-def gen_direction() -> str:
-    return random.choice(["N", "E", "S", "W"])
-
-
-def generate_maze(configs: Config) -> None:
-
-    path_list: list[tuple[int,int]] = []
-
-    matrix = numpy.random.randint(15, 16, size=(configs.height, configs.width))
-    entry_r, entry_c = configs.entry
-    exit_r, exit_c = configs.exit
-
-    path_list.append((entry_r, entry_c))
-
-    for r in matrix:
-        print(r)
-    print()
-         #entry_r+1 != exit_r or entry_c != exit_c ?
-    while entry_r+1 < configs.height:
-        next_cell = gen_direction()
-        while ((entry_r == 0 and next_cell == "N")
-            or (entry_r == configs.height - 1 and next_cell == "S")
-            or (entry_c == 0 and next_cell == "W" )
-            or (entry_c == configs.width - 1 and next_cell == "E")):
-            next_cell = gen_direction()
-
-        if next_cell == "N":
-            if tuple((entry_r - 1, entry_c)) not in path_list:
-                matrix[entry_r][entry_c] &= ~Maze.north
-                entry_r -= 1
-                matrix[entry_r][entry_c] &= ~Maze.south
-                path_list.append((entry_r, entry_c))
-
-        elif next_cell == "E":
-            if tuple((entry_r, entry_c + 1)) not in path_list:
-                matrix[entry_r][entry_c] &= ~Maze.east
-                entry_c += 1
-                matrix[entry_r][entry_c] &= ~Maze.west
-                path_list.append((entry_r, entry_c))
-
-        elif next_cell == "S":
-            if tuple((entry_r + 1, entry_c)) not in path_list:
-                matrix[entry_r][entry_c] &= ~Maze.south
-                entry_r += 1
-                matrix[entry_r][entry_c] &= ~Maze.north
-                path_list.append((entry_r, entry_c))
-
-        else: #next_cell == "W"
-            if tuple((entry_r, entry_c -1)) not in path_list:
-                matrix[entry_r][entry_c] &= ~Maze.west
-                entry_c -= 1
-                matrix[entry_r][entry_c] &= ~Maze.east
-                path_list.append((entry_r, entry_c))
-
-
-    print(path_list, end="\n\n")
-
-    for r in matrix:
-        print(r)
-    print()
-
-
-def main() -> None:
-    print("\n\n=== A-Maze-ing ===\n\n")
-
-    try:
-        configs = Config.read_config_file("config.txt")
-    except ValueError as e:
-        print(f"Caught ValueError: {e}")
-
-    generate_maze(configs)
-
-    # print(configs.KEYS)
-
-    # generate_window()
-
-
-if __name__ == "__main__":
-    main()
