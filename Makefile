@@ -4,7 +4,7 @@ install:
 
 
 run:
-	@python3 a_maze_ing.py */config.txt || true
+	@python3 a_maze_ing.py /config/config.txt || true
 
 
 debug:
