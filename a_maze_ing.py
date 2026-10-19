@@ -23,6 +23,7 @@ def move_a_cell(r, c, visited, matrix, direction):
     next_r = r + dr
     next_c = c + dc
 
+    # comentei temporariamente porque estava a dar algum problema
     # if (next_r, next_c) not in visited:
     matrix[r][c] &= ~direction
     r = next_r
@@ -65,7 +66,8 @@ def generate_maze(configs: Config) -> None:
     print(path_list, end="\n\n")
 
     for r in matrix:
-        # com os numeros decimais as linhas com numeros acima de 10 ficavam maiores que as linhas so com numeros abaixo de 9
+        # com os numeros decimais as linhas com numeros acima de 10 ficavam 
+        # maiores que as linhas so com numeros abaixo de 9
         hex_row = "[" + " ".join(f"{cell:x}" for cell in r) + "]"
         print(hex_row)
     print()
