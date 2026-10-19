@@ -69,7 +69,7 @@ def generate_maze(configs: Config) -> None:
         # com os numeros decimais as linhas com numeros acima de 10 ficavam 
         # maiores que as linhas so com numeros abaixo de 9
         hex_row = "[" + " ".join(f"{cell:x}" for cell in r) + "]"
-        print(hex_row)
+        print(hex_row.upper())
     print()
 
 
