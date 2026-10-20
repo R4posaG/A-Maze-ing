@@ -35,6 +35,26 @@ def move_a_cell(r, c, visited, matrix, direction):
     return r, c
 
 
+def print_matrix(matrix):
+    VERDE = "\033[92m"
+    RESET = "\033[0m"
+
+    for r in matrix:
+        print("[ ", end="")
+        
+        for cell in r:
+            hex_char = f"{cell:x}".upper()
+            
+            # Imprime com cor
+            if hex_char != "F":
+                print(f"{VERDE}{hex_char}{RESET} ", end="")
+            else:
+                print(f"{hex_char} ", end="")
+                
+        print("]")
+    print()
+
+
 def generate_maze(configs: Config) -> None:
 
     path_list: list[tuple[int,int]] = []
@@ -65,12 +85,7 @@ def generate_maze(configs: Config) -> None:
 
     print(path_list, end="\n\n")
 
-    for r in matrix:
-        # com os numeros decimais as linhas com numeros acima de 10 ficavam 
-        # maiores que as linhas so com numeros abaixo de 9
-        hex_row = "[" + " ".join(f"{cell:x}" for cell in r) + "]"
-        print(hex_row.upper())
-    print()
+    print_matrix(matrix)
 
 
 def main() -> None:
