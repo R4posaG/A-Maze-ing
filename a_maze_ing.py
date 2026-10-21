@@ -1,91 +1,6 @@
 from src.config import Config
-import numpy
-import random
-
-
-class Maze():
-    NORTH = 1   # 0001
-    EAST = 2    # 0010
-    SOUTH = 4   # 0100
-    WEST = 8    # 1000
-
-    OPOSITE = {NORTH:SOUTH, EAST:WEST, SOUTH:NORTH, WEST:EAST}
-
-    MOVE = {NORTH:(-1, 0), EAST:(0, 1), SOUTH:(1, 0), WEST:(0, -1)}
-
-
-def gen_direction() -> str:
-    return random.choice(["N", "E", "S", "W"])
-
-
-def move_a_cell(r, c, visited, matrix, direction):
-    dr, dc = Maze.MOVE[direction]
-    next_r = r + dr
-    next_c = c + dc
-
-    # comentei temporariamente porque estava a dar algum problema
-    # if (next_r, next_c) not in visited:
-    matrix[r][c] &= ~direction
-    r = next_r
-    c = next_c
-    matrix[r][c] &= ~Maze.OPOSITE[direction]
-    if (r, c) not in visited:
-        visited.append((r, c))
-
-    return r, c
-
-
-def print_matrix(matrix):
-    VERDE = "\033[92m"
-    RESET = "\033[0m"
-
-    for r in matrix:
-        print("[ ", end="")
-        
-        for cell in r:
-            hex_char = f"{cell:x}".upper()
-            
-            # Imprime com cor
-            if hex_char != "F":
-                print(f"{VERDE}{hex_char}{RESET} ", end="")
-            else:
-                print(f"{hex_char} ", end="")
-                
-        print("]")
-    print()
-
-
-def generate_maze(configs: Config) -> None:
-
-    path_list: list[tuple[int,int]] = []
-
-    matrix = numpy.random.randint(15, 16, size=(configs.height, configs.width))
-    entry_c, entry_r = configs.entry
-    exit_c, exit_r = configs.exit
-
-    path_list.append((entry_r, entry_c))
-
-    # for r in matrix:
-    #     print(r)
-    # print()
-
-    directions = {"N": Maze.NORTH, "E": Maze.EAST, "S": Maze.SOUTH, "W": Maze.WEST}
-
-    while (entry_r, entry_c) != (exit_r, exit_c):
-        next_cell = gen_direction()
-
-        while ((entry_r == 0 and next_cell == "N")
-            or (entry_r == configs.height - 1 and next_cell == "S")
-            or (entry_c == 0 and next_cell == "W" )
-            or (entry_c == configs.width - 1 and next_cell == "E")):
-            next_cell = gen_direction()
-
-        direction = directions[next_cell]
-        entry_r, entry_c = move_a_cell(entry_r, entry_c, path_list, matrix, direction)
-
-    print(path_list, end="\n\n")
-
-    print_matrix(matrix)
+from src.maze import Maze
+from src.display import display_maze
 
 
 def main() -> None:
@@ -96,8 +11,21 @@ def main() -> None:
     except ValueError as e:
         print(f"Caught ValueError: {e}")
 
-    generate_maze(configs)
+    maze = Maze.generate_maze(configs)
 
+    display_maze(maze)
+    # for r in maze:
+    #     print("[ ", end="")
+    #     for cell in r:
+    #         hex_char = f"{cell:x}".upper()
+    #         if hex_char == "7":
+    #             print("⊐", end="")
+    #         elif hex_char == "E":
+    #             print("⨆", end="")
+    #         else:
+    #             print(f"{hex_char} ", end="")
+    #     print("]")
+    # print()
     # print(configs.KEYS)
 
     # generate_window()
@@ -105,7 +33,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 
 
 """
