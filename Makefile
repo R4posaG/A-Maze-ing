@@ -1,4 +1,4 @@
-VENV         := .my_env
+VENV         := maze_env
 VENV_BIN     := $(VENV)/bin
 PIP          := $(VENV_BIN)/pip
 PYTHON       := $(VENV_BIN)/python3

@@ -1,6 +1,8 @@
-from src.config import Config
+from src import Config, draw_maze
 import numpy
 import random
+import enum
+import time
 
 
 class Maze():
@@ -34,43 +36,147 @@ def move_a_cell(r, c, visited, matrix, direction):
 
     return r, c
 
+############################ test ####################
+
+
+
+class Compass(enum.Enum):
+    N = 1 #0001
+    E = 2 #0010
+    S = 4 #0100
+    W = 8 #1000
+
+    def next_direction(directions: list[int]) -> int:
+        return random.choice(directions)
+    
+def gen_path(configs: Config) -> None:
+
+    path_list: list[tuple[int|int]] = []
+    path_list.append(configs.entry)
+
+    exit_r, exit_c = configs.exit
+
+    matrix = numpy.random.randint(15, 16, size=(configs.height, configs.width))
+
+    for r in matrix:
+        print(r)
+    print()
+
+    cell_r, cell_c = configs.entry
+    stuck_flag: int = 0
+    while (cell_r, cell_c) != configs.exit:
+        possible_d: list[Compass] = []
+        next_d: Compass
+
+        if cell_r == 0:
+            possible_d.append(Compass.S)
+        elif cell_r == configs.height - 1:
+            possible_d.append(Compass.N)
+        else:
+            possible_d.extend([Compass.N, Compass.S])
+
+        if cell_c == 0:
+            possible_d.append(Compass.E)
+        elif cell_c == configs.width - 1:
+            possible_d.append(Compass.W)
+        else:
+            possible_d.extend([Compass.E, Compass.W])
+
+        if len(path_list) >= 2 :
+            if next_d == Compass.N and Compass.S in possible_d:
+                possible_d.remove(Compass.S)
+            elif next_d == Compass.S and Compass.N in possible_d:
+                possible_d.remove(Compass.N)
+            elif next_d == Compass.E and Compass.W in possible_d:
+                possible_d.remove(Compass.W)
+            elif next_d == Compass.W and Compass.E in possible_d:
+                possible_d.remove(Compass.E)
+            else:
+                pass
+
+        next_d = Compass.next_direction(possible_d)
+        print(f"({cell_r},{cell_c}) -> {next_d.name} from {[d.name for d in possible_d]}")
+
+        if next_d == Compass.N and ((cell_r - 1, cell_c) not in path_list):
+            matrix[cell_r][cell_c] &= ~Compass.N.value
+            cell_r -= 1
+            matrix[cell_r][cell_c] &= ~Compass.S.value
+
+        elif next_d == Compass.S and ((cell_r + 1, cell_c) not in path_list):
+            matrix[cell_r][cell_c] &= ~Compass.S.value
+            cell_r += 1
+            matrix[cell_r][cell_c] &= ~Compass.N.value
+        elif next_d == Compass.E and ((cell_r, cell_c + 1) not in path_list):
+            matrix[cell_r][cell_c] &= ~Compass.E.value
+            cell_c += 1
+            matrix[cell_r][cell_c] &= ~Compass.W.value
+        elif next_d == Compass.W and ((cell_r, cell_c - 1) not in path_list):
+            matrix[cell_r][cell_c] &= ~Compass.W.value
+            cell_c -= 1
+            matrix[cell_r][cell_c] &= ~Compass.E.value
+        else:
+            stuck_flag += 1
+            print(f"stuck = {stuck_flag}")
+            if stuck_flag == 5:
+                path_list.pop()
+                cell_r, cell_c = path_list[-1]
+                print(cell_r, cell_c)
+                stuck_flag = 0
+            continue
+
+        path_list.append((cell_r, cell_c))
+        
+        if len(path_list) == 10:
+            break
+        time.sleep(0.3)
+
+    print()
+    print(path_list)
+    for r in matrix:
+        print(r)
+
+############################ test ####################
 
 def generate_maze(configs: Config) -> None:
 
     path_list: list[tuple[int,int]] = []
 
     matrix = numpy.random.randint(15, 16, size=(configs.height, configs.width))
+    
+    # draw_maze(configs.height, configs.width)
+    gen_path(configs)
+    
     entry_c, entry_r = configs.entry
     exit_c, exit_r = configs.exit
 
-    path_list.append((entry_r, entry_c))
+    # path_list.append((entry_r, entry_c))
+
+    # # for r in matrix:
+    # #     print(r)
+    # # print()
+
+    # directions = {"N": Maze.NORTH, "E": Maze.EAST, "S": Maze.SOUTH, "W": Maze.WEST}
+
+    # while (entry_r, entry_c) != (exit_r, exit_c):
+    #     next_cell = gen_direction()
+
+    #     while ((entry_r == 0 and next_cell == "N")
+    #         or (entry_r == configs.height - 1 and next_cell == "S")
+    #         or (entry_c == 0 and next_cell == "W" )
+    #         or (entry_c == configs.width - 1 and next_cell == "E")):
+    #         next_cell = gen_direction()
+
+    #     direction = directions[next_cell]
+    #     entry_r, entry_c = move_a_cell(entry_r, entry_c, path_list, matrix, direction)
+
+    # print(path_list, end="\n\n")
 
     # for r in matrix:
-    #     print(r)
+    #     # com os numeros decimais as linhas com numeros acima de 10 ficavam 
+    #     # maiores que as linhas so com numeros abaixo de 9
+    #     hex_row = "[" + " ".join(f"{cell:x}" for cell in r) + "]"
+    #     print(hex_row)
     # print()
-
-    directions = {"N": Maze.NORTH, "E": Maze.EAST, "S": Maze.SOUTH, "W": Maze.WEST}
-
-    while (entry_r, entry_c) != (exit_r, exit_c):
-        next_cell = gen_direction()
-
-        while ((entry_r == 0 and next_cell == "N")
-            or (entry_r == configs.height - 1 and next_cell == "S")
-            or (entry_c == 0 and next_cell == "W" )
-            or (entry_c == configs.width - 1 and next_cell == "E")):
-            next_cell = gen_direction()
-
-        direction = directions[next_cell]
-        entry_r, entry_c = move_a_cell(entry_r, entry_c, path_list, matrix, direction)
-
-    print(path_list, end="\n\n")
-
-    for r in matrix:
-        # com os numeros decimais as linhas com numeros acima de 10 ficavam 
-        # maiores que as linhas so com numeros abaixo de 9
-        hex_row = "[" + " ".join(f"{cell:x}" for cell in r) + "]"
-        print(hex_row)
-    print()
 
 
 def main() -> None:
@@ -78,73 +184,12 @@ def main() -> None:
 
     try:
         configs = Config.read_config_file("config.txt")
+        generate_maze(configs)
+    
     except ValueError as e:
         print(f"Caught ValueError: {e}")
 
-    generate_maze(configs)
-
-    # print(configs.KEYS)
-
-    # generate_window()
 
 
 if __name__ == "__main__":
     main()
-
-
-
-"""
-import mlx
-
-
-def close_program(param: list) -> int:
-    # Fecha a janela de forma limpa e encerra o programa sem crashar.
-    # param[0] é o objeto m, param[1] é o win_ptr
-    m, win_ptr = param[0], param[1]
-    print("\n👋 A fechar a janela e a terminar o programa...")
-    m.mlx_destroy_window(m.mlx_init(), win_ptr)
-    sys.exit(0)
-
-
-def handle_keyboard(keycode: int, param: list) -> int:
-    # Gere as teclas premidas. No Linux/WSL, a tecla ESC costuma ser a 65307.
-    # ESC keycodes comuns: 65307 (Linux/WSL) ou 53 (macOS)
-    if keycode in (65307, 53):
-        close_program(param)
-    return 0
-
-def generate_window() -> None:
-    try:
-        title = "A-Maze-ing"
-        # 1. Instanciar o motor gráfico (chama o construtor vazio)
-        m = mlx.Mlx()
-        # 2. Inicializar o ponteiro interno da MLX
-        mlx_ptr = m.mlx_init()
-        if not mlx_ptr:
-            print("Erro: Falha ao executar mlx_init().", file=sys.stderr)
-            sys.exit(1)
-        # 3. Criar a janela gráfica
-        # Parâmetros: (mlx_ptr, largura, altura, título)
-        # Exemplo: Janela de 640x480 píxeis
-        win_ptr = m.mlx_new_window(mlx_ptr, 640, 480, title)
-        # Criamos uma lista para passar os ponteiros como parâmetro para as funções de fecho
-        ctx = [m, win_ptr]
-        # 1. Gancho para o botão "X" da janela (Evento 17 = DestroyNotify no X11)
-        # O terceiro parâmetro é a máscara do evento (0 no Linux para este evento)
-        m.mlx_hook(win_ptr, 17, 0, close_program, ctx)
-
-        # 2. Gancho para o teclado (Capturar a tecla ESC)
-        m.mlx_key_hook(win_ptr, handle_keyboard, ctx)
-
-        # Exemplo rápido: Pinta um píxel vermelho no centro para testar
-        m.mlx_pixel_put(mlx_ptr, win_ptr, 320, 240, 0x00FF0000)
-
-        m.mlx_loop_exit(mlx_ptr)
-
-        m.mlx_destroy_window(mlx_ptr, win_ptr)
-
-        m.mlx_loop(mlx_ptr)
-    except Exception as e:
-        print(f"Erro no motor gráfico: {e}", file=sys.stderr)
-        sys.exit(1)
-"""
