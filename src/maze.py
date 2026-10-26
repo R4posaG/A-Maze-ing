@@ -5,6 +5,7 @@
 
 # rich
 
+from .config import Config
 import sys
 import mlx
 import numpy
@@ -34,64 +35,51 @@ def draw_pixel_to_image(img_data, line_len, x, y):
         img_data[idx + 2] = 0
         img_data[idx + 3] = 255
 
-
-def draw_north_wall(context_list: list) -> None:
-    img_data, line_len, cell_x, cell_y, cell_size = context_list
-    for x in range(cell_x, cell_x + cell_size):
-        draw_pixel_to_image(img_data, line_len, x, cell_y)
-
-
-def draw_east_wall(context_list: list) -> None:
-    img_data, line_len, cell_x, cell_y, cell_size = context_list
-    for y in range(cell_y, cell_y + cell_size):
-        draw_pixel_to_image(img_data, line_len, cell_x + cell_size - 1, y)
-
-
-def draw_south_wall(context_list: list) -> None:
-    img_data, line_len, cell_x, cell_y, cell_size = context_list
-    for x in range(cell_x, cell_x + cell_size):
-        draw_pixel_to_image(img_data, line_len, x, cell_y + cell_size - 1)
-
-
-def draw_west_wall(context_list: list) -> None:
-    img_data, line_len, cell_x, cell_y, cell_size = context_list
-    for y in range(cell_y, cell_y + cell_size):
-        draw_pixel_to_image(img_data, line_len, cell_x, y)
+def paint_coord(coord: tuple[int, int]) -> None:
+    pass
 
 
 def render_frame(context_lst: list) -> int:
-    m, mlx_ptr, win_ptr, img_ptr, matrix = context_lst
+    m, mlx_ptr, win_ptr, img_ptr, maze_matrix = context_lst
 
     m.mlx_clear_window(mlx_ptr, win_ptr)
 
     img_data, bpp, line_len, endian = m.mlx_get_data_addr(img_ptr)
     
-    cell_size = 30
-    margin = 4 #bytes
-    matrix_height = len(matrix)
-    matrix_width = len(matrix[0])
+    cell_size = 50
+    matrix_height = len(maze_matrix)
+    matrix_width = len(maze_matrix[0])
 
     for row in range(matrix_height):
         for col in range(matrix_width):
-            cell_value = matrix[row][col]
 
-            cell_x = col * (cell_size + margin)
-            cell_y = row * (cell_size + margin)
+            cell_x = col * cell_size
+            cell_y = row * cell_size
 
-            draw_north_wall([img_data, line_len, cell_x, cell_y, cell_size])
+            cell_value = maze_matrix[row][col]
 
-            draw_east_wall([img_data, line_len, cell_x, cell_y, cell_size])
+            if cell_value & 1:
+                for x in range(cell_x, cell_x + cell_size):
+                    draw_pixel_to_image(img_data, line_len, x, cell_y)
 
-            draw_south_wall([img_data, line_len, cell_x, cell_y, cell_size])
+            if cell_value & 2:
+                for y in range(cell_y, cell_y + cell_size):
+                    draw_pixel_to_image(img_data, line_len, cell_x + cell_size - 1, y)
 
-            draw_west_wall([img_data, line_len, cell_x, cell_y, cell_size])
+            if cell_value & 4:
+                for x in range(cell_x, cell_x + cell_size):
+                    draw_pixel_to_image(img_data, line_len, x, cell_y + cell_size - 1)
+            
+            if cell_value & 8:
+                for y in range(cell_y, cell_y + cell_size):
+                    draw_pixel_to_image(img_data, line_len, cell_x, y)
 
-    m.mlx_put_image_to_window(mlx_ptr, win_ptr, img_ptr, 0, 0)
+    m.mlx_put_image_to_window(mlx_ptr, win_ptr, img_ptr, 50, 50)
 
     return 0
 
 
-def draw_maze(height: int, width: int):
+def draw_maze(maze_matrix: numpy.ndarray):
     m = mlx.Mlx()
 
     mlx_ptr = m.mlx_init()
@@ -99,12 +87,13 @@ def draw_maze(height: int, width: int):
         print("Error: Could not connect to graphics server")
         sys.exit(1)
 
-    win_ptr = m.mlx_new_window(mlx_ptr, width=700, height=500, title="A-maze-ing")
-    img_ptr = m.mlx_new_image(mlx_ptr, 700, 500)
+    matrix_height = len(maze_matrix)
+    matrix_width = len(maze_matrix[0])
 
-    matrix = numpy.random.randint(15, 16, size=(height, width))
+    win_ptr = m.mlx_new_window(mlx_ptr, width=matrix_width*55, height=matrix_height*56, title="A-maze-ing")
+    img_ptr = m.mlx_new_image(mlx_ptr, width=matrix_width*55, height=matrix_height*56)
 
-    context_lst = [m, mlx_ptr, win_ptr, img_ptr, matrix]
+    context_lst = [m, mlx_ptr, win_ptr, img_ptr, maze_matrix]
 
     m.mlx_key_hook(win_ptr, handle_keypress, context_lst)
     m.mlx_hook(win_ptr, 17, 0, close_program, context_lst)

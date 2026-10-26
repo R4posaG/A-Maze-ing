@@ -1,5 +1,4 @@
 
-
 class Config():
     KEYS: set[str] = {
         "WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"

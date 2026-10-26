@@ -10,7 +10,7 @@ all: install
 install:
 	@python3 -m venv $(VENV)
 	@$(PIP) install --upgrade pip
-	@$(PIP) install -r config/requirements.txt
+	@$(PIP) install -r requirements.txt
 
 
 run:
