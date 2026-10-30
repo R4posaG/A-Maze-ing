@@ -1,4 +1,5 @@
-from .maze import draw_maze
-from .config import *
+from .config import Config
+from .compass import Compass
+from .maze import carve_perfect, carve_pacman
 
-__all__ = ["Config", "read_config_file", "draw_maze"]
+__all__ = ["Config", "Compass", "carve_perfect", "carve_pacman"]

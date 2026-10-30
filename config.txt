@@ -1,7 +1,7 @@
 #Maze configurations
 WIDTH=20
-HEIGHT=18
+HEIGHT=15
 ENTRY=0,0
-EXIT=19,14
+EXIT=7,5
 OUTPUT_FILE=maze.txt
 PERFECT=True

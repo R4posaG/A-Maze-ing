@@ -1,131 +1,71 @@
-from src import Config, draw_maze
-import numpy
-import random
-import enum
-import time
+from src import Config, Compass, carve_perfect, carve_pacman
 
 
-class Maze():
-    NORTH = 1   # 0001
-    EAST = 2    # 0010
-    SOUTH = 4   # 0100
-    WEST = 8    # 1000
 
-    OPOSITE = {NORTH:SOUTH, EAST:WEST, SOUTH:NORTH, WEST:EAST}
+def print_maze(maze_height: int, maze_width: int, maze_matrix: list[list[int]]) -> None:
 
-    MOVE = {NORTH:(-1, 0), EAST:(0, 1), SOUTH:(1, 0), WEST:(0, -1)}
-
-
-def gen_direction() -> str:
-    return random.choice(["N", "E", "S", "W"])
-
-
-def move_a_cell(r, c, visited, matrix, direction):
-    dr, dc = Maze.MOVE[direction]
-    next_r = r + dr
-    next_c = c + dc
-
-    # comentei temporariamente porque estava a dar algum problema
-    # if (next_r, next_c) not in visited:
-    matrix[r][c] &= ~direction
-    r = next_r
-    c = next_c
-    matrix[r][c] &= ~Maze.OPOSITE[direction]
-    if (r, c) not in visited:
-        visited.append((r, c))
-
-    return r, c
-
-############################ test ####################
-
-class Compass(enum.Enum):
-    N = 1 #0001
-    E = 2 #0010
-    S = 4 #0100
-    W = 8 #1000
-
-
-def next_direction(directions: list[Compass]) -> Compass:
-    return random.choice(directions)
+    canvas_height = (maze_height * 2) + 1
+    canvas_width = (maze_width * 2) + 1
     
-def gen_path(configs: Config) -> None:
+    canvas_matrix: list[list[str]] = [["██" for c in range(canvas_width)] for r in range(canvas_height)]
 
-    move_dict: dict[Compass, tuple[int, int]] = {
-        Compass.N:(-1, 0), 
-        Compass.E:(0, 1), 
-        Compass.S:(1, 0), 
-        Compass.W:(0, -1)}
+    for r in range(maze_height):
+        canvas_r = (r * 2) + 1
+        for c in range(maze_width):
+            canvas_c = (c * 2) + 1
+            canvas_matrix[canvas_r][canvas_c] = "  "
 
-    oposite_dict: dict[Compass, Compass] = {
-        Compass.N: Compass.S,
-        Compass.S: Compass.N,
-        Compass.E: Compass.W,
-        Compass.W: Compass.E
-    }
+            cell_value = maze_matrix[r][c]
 
-    path_list: list[tuple[int,int]] = []
-    path_list.append(configs.entry)
+            if (cell_value & Compass._N) == 0:
+                canvas_matrix[canvas_r - 1][canvas_c] = "  "
 
-    maze_matrix = numpy.full((configs.height, configs.width), 15, int)
-    visited_matrix = numpy.full((configs.height, configs.width), False, bool)
+            if (cell_value & Compass._E) == 0:
+                canvas_matrix[canvas_r][canvas_c + 1] = "  "
 
-    # center_r = configs.height // 2
-    # center_c = configs.width // 2
-    # print(center_r, center_c)
+            if (cell_value & Compass._S) == 0:
+                canvas_matrix[canvas_r + 1][canvas_c] = "  "
 
-    while path_list[-1] != (configs.exit[1], configs.exit[0]):
+            if (cell_value & Compass._W) == 0:
+                canvas_matrix[canvas_r][canvas_c - 1] = "  "
 
-        (cell_r, cell_c) = path_list[-1]
-
-        visited_matrix[cell_r][cell_c] = True
-        possible_d: list[Compass] = [Compass.N, Compass.E, Compass.S, Compass.W]
-        next_d: Compass
-
-        if cell_r == 0 or visited_matrix[cell_r - 1][cell_c]:
-            possible_d.remove(Compass.N)
-        if cell_r == configs.height - 1 or visited_matrix[cell_r + 1][cell_c]:
-            possible_d.remove(Compass.S)
-        if cell_c == 0 or visited_matrix[cell_r][cell_c - 1]:
-            possible_d.remove(Compass.W)
-        if cell_c == configs.width - 1 or visited_matrix[cell_r][cell_c + 1]:
-            possible_d.remove(Compass.E)
+    for r in range(canvas_height):
+        for c in range(canvas_width):
+            print(canvas_matrix[r][c], end="")
+        print()
 
 
-        if len(possible_d) > 0:
-            next_d = next_direction(possible_d)
-            # print(f"{path_list[-1]} -> {next_d.name} from {[d.name for d in possible_d]}")
-
-            maze_matrix[cell_r][cell_c] &= ~next_d.value
-
-            cell_r += move_dict[next_d][0]
-            cell_c += move_dict[next_d][1]
-
-            maze_matrix[cell_r][cell_c] &= ~oposite_dict[next_d].value
-
-            path_list.append((cell_r, cell_c))
-
-
-        else:
-            if len(path_list) == 1:
-                break
-            path_list.pop()
-
-    print(path_list, end="\n\n")
-
-    draw_maze(maze_matrix)
-
-############################ test ####################
 
 
 def main() -> None:
-    print("\n\n=== A-Maze-ing ===\n\n")
-
     try:
         configs = Config.read_config_file("config.txt")
-        gen_path(configs)
+
+        while(True):
+            print("\033c", end="")
+            print("\n=== A-Maze-ing ===\n")
+        
+            maze_matrix: list[list[int]] = [[15 for c in range(configs.width)] for r in range(configs.height)]
+            visited_matrix: list[list[bool]] = [[False for c in range(configs.width)] for r in range(configs.height)]
+
+            if configs.perfect:
+                carve_perfect(maze_matrix, visited_matrix)
+
+            else:
+                carve_pacman(maze_matrix, visited_matrix)
+
+            print_maze(configs.height, configs.width, maze_matrix)
+
+            print("\n0 - Exit"
+                  "\n1 - New maze\n")
+            comand = int(input("Select an Option: "))
+            if comand == 0:
+                print("\nByee... See you soon!\n")
+                break
+
     
     except ValueError as e:
-        print(f"Caught ValueError: {e}")
+        print(f"Caught A-maze-ING error: {e}")
 
 
 

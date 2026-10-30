@@ -1,102 +1,102 @@
+from src import Compass
 
-# class Maze():
-#     def __init__(self):
-#         pass
+def carve_42(visited_matrix: list[list[bool]]) -> list[tuple[int, int]]:
 
-# rich
+    center_row = len(visited_matrix) // 2
+    center_col = len(visited_matrix[0]) // 2
 
-from .config import Config
-import sys
-import mlx
-import numpy
-import random
+    coord_42_list : list[tuple[int, int]] = []
+
+    """4"""
+    coord_42_list.append((center_row - 2, center_col - 3))
+    coord_42_list.append((center_row - 1, center_col - 3))
+
+    coord_42_list.append((center_row, center_col - 3))
+    coord_42_list.append((center_row, center_col - 2))
+    coord_42_list.append((center_row, center_col - 1))
+
+    coord_42_list.append((center_row + 1, center_col - 1))
+    coord_42_list.append((center_row + 2, center_col - 1))
+
+    """2"""
+    coord_42_list.append((center_row - 2, center_col + 1))
+    coord_42_list.append((center_row - 2, center_col + 2))
+    coord_42_list.append((center_row - 2, center_col + 3))
+
+    coord_42_list.append((center_row - 1, center_col + 3))
+
+    coord_42_list.append((center_row, center_col + 1))
+    coord_42_list.append((center_row, center_col + 2))
+    coord_42_list.append((center_row, center_col + 3))
+
+    coord_42_list.append((center_row + 1, center_col + 1))
+
+    coord_42_list.append((center_row + 2, center_col + 1))
+    coord_42_list.append((center_row + 2, center_col + 2))
+    coord_42_list.append((center_row + 2, center_col + 3))
+
+    for c, r in coord_42_list:
+        visited_matrix[c][r] = True
+
+    return coord_42_list
 
 
-def close_program(context_lst: list) -> int:
-    m, mlx_ptr, win_ptr = context_lst[0], context_lst[1], context_lst[2]
-    print("Closed!?")
-    m.mlx_destroy_window(mlx_ptr, win_ptr)
-    m.mlx_loop_exit(mlx_ptr)
-    sys.exit(0)
+def carve_perfect(maze_matrix: list[list[int]],
+                  visited_matrix: list[list[bool]]) -> None:
+
+    path_list: list[tuple[int,int]] = [(0,0)]
+
+    matrix_height = len(maze_matrix)
+    matrix_width = len(maze_matrix[0])
+
+    carve_42(visited_matrix)
+
+    while len(path_list) > 0:
+
+        (cell_c, cell_r) = path_list[-1]
+
+        visited_matrix[cell_r][cell_c] = True
+        possible_d: list[int] = [Compass._N, Compass._E, Compass._S, Compass._W]
+        next_d: int
+
+        if cell_r == 0 or visited_matrix[cell_r - 1][cell_c]:
+            possible_d.remove(Compass._N)
+        if cell_r == matrix_height - 1 or visited_matrix[cell_r + 1][cell_c]:
+            possible_d.remove(Compass._S)
+        if cell_c == 0 or visited_matrix[cell_r][cell_c - 1]:
+            possible_d.remove(Compass._W)
+        if cell_c == matrix_width - 1 or visited_matrix[cell_r][cell_c + 1]:
+            possible_d.remove(Compass._E)
 
 
-def handle_keypress(keycode: int, context_lst: list) -> int:
-    if keycode in (65307, 53):
-        close_program(context_lst)
-    return 0
+        if len(possible_d) > 0:
+            next_d = Compass.next_direction(None, possible_d)
+
+            maze_matrix[cell_r][cell_c] &= ~next_d
+
+            cell_r += Compass._move_dir_dict[next_d][0]
+            cell_c += Compass._move_dir_dict[next_d][1]
+
+            maze_matrix[cell_r][cell_c] &= ~Compass._oposite_dir_dict[next_d]
+
+            path_list.append((cell_c, cell_r))
+
+        else:
+            path_list.pop()
+
+    # print(path_list, end="\n\n")
+
+def carve_pacman(maze_matrix: list[list[int]],
+                  visited_matrix: list[list[bool]]) -> None:
 
 
-def draw_pixel_to_image(img_data, line_len, x, y):
-    idx = (y * line_len) + (x * 4) #4 bytes (RGBA)
-
-    if 0 <= idx < len(img_data) - 4:
-        img_data[idx] = 0
-        img_data[idx + 1] = 255
-        img_data[idx + 2] = 0
-        img_data[idx + 3] = 255
-
-def paint_coord(coord: tuple[int, int]) -> None:
-    pass
-
-
-def render_frame(context_lst: list) -> int:
-    m, mlx_ptr, win_ptr, img_ptr, maze_matrix = context_lst
-
-    m.mlx_clear_window(mlx_ptr, win_ptr)
-
-    img_data, bpp, line_len, endian = m.mlx_get_data_addr(img_ptr)
+# ◦ every corridor is reachable (full connectivity), so the whole board can be filled
+#     with pac-gums and remains winnable;
+# ◦ the four corners and the centre are open corridors (the ghosts and super-pacgums sit in the corners, the player starts in the centre);
+# ◦ it offers at least two independent routes (loops), so that a chased player
+#     always has an alternative (a perfect maze, or a perfect maze with merely one
+#     wall removed (a single loop), is therefore not acceptable in this mode);
+# ◦ dead-ends should stay rare (a couple are tolerated); a board with no dead-end
+#     at all is the ideal and is rewarded as a bonus (see the Bonuses chapter).
     
-    cell_size = 50
-    matrix_height = len(maze_matrix)
-    matrix_width = len(maze_matrix[0])
-
-    for row in range(matrix_height):
-        for col in range(matrix_width):
-
-            cell_x = col * cell_size
-            cell_y = row * cell_size
-
-            cell_value = maze_matrix[row][col]
-
-            if cell_value & 1:
-                for x in range(cell_x, cell_x + cell_size):
-                    draw_pixel_to_image(img_data, line_len, x, cell_y)
-
-            if cell_value & 2:
-                for y in range(cell_y, cell_y + cell_size):
-                    draw_pixel_to_image(img_data, line_len, cell_x + cell_size - 1, y)
-
-            if cell_value & 4:
-                for x in range(cell_x, cell_x + cell_size):
-                    draw_pixel_to_image(img_data, line_len, x, cell_y + cell_size - 1)
-            
-            if cell_value & 8:
-                for y in range(cell_y, cell_y + cell_size):
-                    draw_pixel_to_image(img_data, line_len, cell_x, y)
-
-    m.mlx_put_image_to_window(mlx_ptr, win_ptr, img_ptr, 50, 50)
-
-    return 0
-
-
-def draw_maze(maze_matrix: numpy.ndarray):
-    m = mlx.Mlx()
-
-    mlx_ptr = m.mlx_init()
-    if not mlx_ptr:
-        print("Error: Could not connect to graphics server")
-        sys.exit(1)
-
-    matrix_height = len(maze_matrix)
-    matrix_width = len(maze_matrix[0])
-
-    win_ptr = m.mlx_new_window(mlx_ptr, width=matrix_width*55, height=matrix_height*56, title="A-maze-ing")
-    img_ptr = m.mlx_new_image(mlx_ptr, width=matrix_width*55, height=matrix_height*56)
-
-    context_lst = [m, mlx_ptr, win_ptr, img_ptr, maze_matrix]
-
-    m.mlx_key_hook(win_ptr, handle_keypress, context_lst)
-    m.mlx_hook(win_ptr, 17, 0, close_program, context_lst)
-    m.mlx_loop_hook(mlx_ptr, render_frame, context_lst)
-
-    m.mlx_loop(mlx_ptr)
+    print("No packman maze here just yet!!\n")

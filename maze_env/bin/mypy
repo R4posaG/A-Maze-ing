@@ -1,4 +1,4 @@
-#!/mnt/c/Users/hugoa/Documents/Coding/a-maze-ing/maze_env/bin/python3
+#!/home/hde-albu/Documents/42-Porto/CommonCore/a-maze-ing/maze_env/bin/python3
 import sys
 from mypy.__main__ import console_entry
 if __name__ == '__main__':
