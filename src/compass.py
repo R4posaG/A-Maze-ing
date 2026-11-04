@@ -21,5 +21,23 @@ class Compass():
         _W: _E
     }
 
-    def next_direction(self, directions: list[int]) -> int:
-        return random.choice(directions)
+    @staticmethod
+    def find_possible_direction(row: int, col: int, maze_matrix: list[list[int]], visited_matrix: list[list[bool]]) -> list[int]:
+        possible_dir: list[int] = [Compass._N, Compass._E, Compass._S, Compass._W]
+
+        matrix_height = len(maze_matrix)
+        matrix_width = len(maze_matrix[0])
+
+        if row == 0 or visited_matrix[row - 1][col]:
+            possible_dir.remove(Compass._N)
+
+        if col == matrix_width - 1 or visited_matrix[row][col + 1]:
+            possible_dir.remove(Compass._E)
+
+        if row == matrix_height - 1 or visited_matrix[row + 1][col]:
+            possible_dir.remove(Compass._S)
+
+        if col == 0 or visited_matrix[row][col - 1]:
+            possible_dir.remove(Compass._W)
+
+        return possible_dir

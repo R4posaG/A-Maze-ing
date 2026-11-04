@@ -1,4 +1,6 @@
-from src import Compass
+from random import choice
+from src import Config, Compass
+
 
 def carve_42(visited_matrix: list[list[bool]]) -> list[tuple[int, int]]:
 
@@ -41,36 +43,19 @@ def carve_42(visited_matrix: list[list[bool]]) -> list[tuple[int, int]]:
     return coord_42_list
 
 
-def carve_perfect(maze_matrix: list[list[int]],
+def carve_perfect(entry: tuple[int, int], maze_matrix: list[list[int]],
                   visited_matrix: list[list[bool]]) -> None:
 
-    path_list: list[tuple[int,int]] = [(0,0)]
+    step_list: list[tuple[int,int]] = [entry]
 
-    matrix_height = len(maze_matrix)
-    matrix_width = len(maze_matrix[0])
+    while len(step_list) > 0:
 
-    carve_42(visited_matrix)
-
-    while len(path_list) > 0:
-
-        (cell_c, cell_r) = path_list[-1]
-
+        cell_c, cell_r = step_list[-1]
         visited_matrix[cell_r][cell_c] = True
-        possible_d: list[int] = [Compass._N, Compass._E, Compass._S, Compass._W]
-        next_d: int
 
-        if cell_r == 0 or visited_matrix[cell_r - 1][cell_c]:
-            possible_d.remove(Compass._N)
-        if cell_r == matrix_height - 1 or visited_matrix[cell_r + 1][cell_c]:
-            possible_d.remove(Compass._S)
-        if cell_c == 0 or visited_matrix[cell_r][cell_c - 1]:
-            possible_d.remove(Compass._W)
-        if cell_c == matrix_width - 1 or visited_matrix[cell_r][cell_c + 1]:
-            possible_d.remove(Compass._E)
-
-
+        possible_d: list[int] = Compass.find_possible_direction(cell_r, cell_c, maze_matrix, visited_matrix)
         if len(possible_d) > 0:
-            next_d = Compass.next_direction(None, possible_d)
+            next_d: int = choice(possible_d)
 
             maze_matrix[cell_r][cell_c] &= ~next_d
 
@@ -79,14 +64,13 @@ def carve_perfect(maze_matrix: list[list[int]],
 
             maze_matrix[cell_r][cell_c] &= ~Compass._oposite_dir_dict[next_d]
 
-            path_list.append((cell_c, cell_r))
+            step_list.append((cell_c, cell_r))
 
         else:
-            path_list.pop()
+            step_list.pop()
 
-    # print(path_list, end="\n\n")
 
-def carve_pacman(maze_matrix: list[list[int]],
+def carve_pacman(configs: Config, maze_matrix: list[list[int]],
                   visited_matrix: list[list[bool]]) -> None:
 
 

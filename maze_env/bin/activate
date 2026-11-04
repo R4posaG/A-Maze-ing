@@ -38,7 +38,7 @@ deactivate () {
 # unset irrelevant variables
 deactivate nondestructive
 
-VIRTUAL_ENV="/home/hde-albu/Documents/42-Porto/CommonCore/a-maze-ing/maze_env"
+VIRTUAL_ENV="/home/hde-albu/Documents/my_a-maze-ing/maze_env"
 export VIRTUAL_ENV
 
 _OLD_VIRTUAL_PATH="$PATH"
