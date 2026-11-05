@@ -1,12 +1,9 @@
-import random
-from typing import Final
-
 
 class Compass():
-    _N: Final[int] = 1 #0001
-    _E: Final[int] = 2 #0010
-    _S: Final[int] = 4 #0100
-    _W: Final[int] = 8 #1000
+    _N: int = 1 #0001
+    _E: int = 2 #0010
+    _S: int = 4 #0100
+    _W: int = 8 #1000
 
     _move_dir_dict: dict[int, tuple[int, int]] = {
         _N:(-1, 0), 

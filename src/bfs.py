@@ -15,29 +15,12 @@ def find_path(configs: Config, maze_matrix: list[list[int]]) -> list[tuple[int,i
         row, col = explore_list.pop(0)
         visited_matrix[row][col] = True
 
-        direction_list: list[int] = [Compass._N, Compass._E, Compass._S, Compass._W]
-
-        if (maze_matrix[row][col] & Compass._N
-            or row == 0
-            or visited_matrix[row - 1][col]):
-                direction_list.remove(Compass._N)
-
-        if (maze_matrix[row][col] & Compass._E
-            or col == configs.width - 1
-            or visited_matrix[row][col + 1]):
-                direction_list.remove(Compass._E)
-
-        if (maze_matrix[row][col] & Compass._S
-            or row == configs.height - 1
-            or visited_matrix[row + 1][col]):
-                direction_list.remove(Compass._S)
-
-        if (maze_matrix[row][col] & Compass._W
-            or col == 0
-            or visited_matrix[row][col - 1]):
-                direction_list.remove(Compass._W)
+        direction_list = Compass.find_possible_direction(row,col, maze_matrix, visited_matrix)
 
         for d in direction_list:
+
+            if maze_matrix[row][col] & d:
+                continue
 
             next_row = row + Compass._move_dir_dict[d][0]
             next_col = col + Compass._move_dir_dict[d][1]

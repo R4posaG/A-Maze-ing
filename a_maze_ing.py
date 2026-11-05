@@ -1,11 +1,10 @@
 from src import Config, Compass, carve_42, carve_perfect, carve_pacman, find_path
 import time
 
+def multiplier(val: int) -> int:
+    return (val * 2) + 1
 
 def build_canvas(configs: Config, maze_matrix: list[list[int]], logo_list: list[tuple[int, int]]) -> list[list[str]]:
-
-    def multiplier(val: int) -> int:
-        return (val * 2) + 1
 
     canvas_width = multiplier(configs.width)
     canvas_height = multiplier(configs.height)
@@ -20,20 +19,20 @@ def build_canvas(configs: Config, maze_matrix: list[list[int]], logo_list: list[
             if (r,c) in logo_list:
                 canvas_matrix[canvas_r][canvas_c] = "\033[97m" + "██" + "\033[0m"
             elif (c,r) == configs.entry:
-                canvas_matrix[multiplier(configs.entry[1])][multiplier(configs.entry[0])] = "\033[93m" + "██" + "\033[0m"
+                canvas_matrix[canvas_r][canvas_c] = "\033[93m" + "██" + "\033[0m"
             elif (c,r) == configs.exit:
-                canvas_matrix[multiplier(configs.exit[1])][multiplier(configs.exit[0])] = "\033[92m" + "██" + "\033[0m"
+                canvas_matrix[canvas_r][canvas_c] = "\033[92m" + "██" + "\033[0m"
             else:
                 canvas_matrix[canvas_r][canvas_c] = "  "
 
             cell_value = maze_matrix[r][c]
-            if (cell_value & Compass._N) == 0:
+            if not cell_value & Compass._N:
                 canvas_matrix[canvas_r - 1][canvas_c] = "  "
-            if (cell_value & Compass._E) == 0:
+            if not cell_value & Compass._E:
                 canvas_matrix[canvas_r][canvas_c + 1] = "  "
-            if (cell_value & Compass._S) == 0:
+            if not cell_value & Compass._S:
                 canvas_matrix[canvas_r + 1][canvas_c] = "  "
-            if (cell_value & Compass._W) == 0:
+            if not cell_value & Compass._W:
                 canvas_matrix[canvas_r][canvas_c - 1] = "  "
 
     return canvas_matrix
@@ -49,7 +48,7 @@ def print_canvas(canvas_matrix: list[list[str]]) -> None:
 def print_path_canvas(canvas_matrix: list[list[str]], path_list: list[tuple[int,int]]) -> None:
     
     for c, r in path_list:
-        canvas_matrix[(r * 2) + 1][(c * 2) + 1] = "\033[95m" + "██" + "\033[0m"
+        canvas_matrix[multiplier(r)][multiplier(c)] = "\033[95m" + "██" + "\033[0m"
 
     print_canvas(canvas_matrix)
 
@@ -75,15 +74,18 @@ def main() -> None:
                             raise ValueError("Entry point inside 42 logo!")
                         if (configs.exit[1],configs.exit[0]) in logo_list:
                             raise ValueError("Exit point inside 42 logo!")
-
+                    
                     if configs.perfect:
-                        carve_perfect(configs.entry, maze_matrix, visited_matrix)
+                        carve_perfect(maze_matrix, visited_matrix, logo_list)
                     else:
-                        carve_pacman(configs.entry, maze_matrix, visited_matrix)
+                        carve_pacman(maze_matrix, visited_matrix, logo_list)
 
                     canvas_matrix: list[list[str]] = build_canvas(configs, maze_matrix, logo_list)
                     print_canvas(canvas_matrix)
                     switch = True
+
+                    if configs.width < 11 or configs.height < 9:
+                        print("The maze is too small for the logo")
 
                 case 2:
                     copy_canvas = [r.copy() for r in canvas_matrix]
@@ -96,7 +98,8 @@ def main() -> None:
                         switch = True
 
                 case _:
-                    continue
+                    print("Invalid input! Try again...")
+                    
 
             print("\n0 - Exit"
                   "\n1 - New maze"
