@@ -1,9 +1,9 @@
 #Maze configurations
-WIDTH=40
+WIDTH=36
 HEIGHT=20
-ENTRY=4,2
-EXIT=39,19
+ENTRY=20,9
+EXIT=20,11
 OUTPUT_FILE=maze.txt
-PERFECT=false
+PERFECT=true
 #DFS=true
 #SEED=42

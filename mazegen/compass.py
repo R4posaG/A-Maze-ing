@@ -88,8 +88,6 @@ class Compass():
             maze: 2D grid representing maze cell wall bitmasks.
             visited_matrix: 2D grid tracking visited cells, or None if using
                 pre-filtered surrounding walls.
-            surrounding_walls: Pre-filtered list of direction bitmasks to
-                choose from when visited_matrix is None.
 
         Returns:
             A tuple of (row, col) for the next cell, or (None, None) if no
