@@ -207,6 +207,3 @@ generator.save_maze("<file_name>.txt")
 <img width="612" height="587" alt="image" src="https://github.com/user-attachments/assets/8ef8fb80-b284-4032-a928-408b6002c963" />
 
 <img width="1061" height="942" alt="image" src="https://github.com/user-attachments/assets/944522fd-3b91-4b00-b66e-5ffe2781775a" />
-
-
-<img width="1173" height="971" alt="image" src="https://github.com/user-attachments/assets/bc41b658-55c7-4e4c-814a-213b80e27e97" />
