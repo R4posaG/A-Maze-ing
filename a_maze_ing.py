@@ -1,150 +1,192 @@
-from src.config import Config
-import numpy
-import random
-
-
-class Maze():
-    NORTH = 1   # 0001
-    EAST = 2    # 0010
-    SOUTH = 4   # 0100
-    WEST = 8    # 1000
-
-    OPOSITE = {NORTH:SOUTH, EAST:WEST, SOUTH:NORTH, WEST:EAST}
-
-    MOVE = {NORTH:(-1, 0), EAST:(0, 1), SOUTH:(1, 0), WEST:(0, -1)}
-
-
-def gen_direction() -> str:
-    return random.choice(["N", "E", "S", "W"])
-
-
-def move_a_cell(r, c, visited, matrix, direction):
-    dr, dc = Maze.MOVE[direction]
-    next_r = r + dr
-    next_c = c + dc
-
-    # comentei temporariamente porque estava a dar algum problema
-    # if (next_r, next_c) not in visited:
-    matrix[r][c] &= ~direction
-    r = next_r
-    c = next_c
-    matrix[r][c] &= ~Maze.OPOSITE[direction]
-    if (r, c) not in visited:
-        visited.append((r, c))
-
-    return r, c
-
-
-def generate_maze(configs: Config) -> None:
-
-    path_list: list[tuple[int,int]] = []
-
-    matrix = numpy.random.randint(15, 16, size=(configs.height, configs.width))
-    entry_c, entry_r = configs.entry
-    exit_c, exit_r = configs.exit
-
-    path_list.append((entry_r, entry_c))
-
-    # for r in matrix:
-    #     print(r)
-    # print()
-
-    directions = {"N": Maze.NORTH, "E": Maze.EAST, "S": Maze.SOUTH, "W": Maze.WEST}
-
-    while (entry_r, entry_c) != (exit_r, exit_c):
-        next_cell = gen_direction()
-
-        while ((entry_r == 0 and next_cell == "N")
-            or (entry_r == configs.height - 1 and next_cell == "S")
-            or (entry_c == 0 and next_cell == "W" )
-            or (entry_c == configs.width - 1 and next_cell == "E")):
-            next_cell = gen_direction()
-
-        direction = directions[next_cell]
-        entry_r, entry_c = move_a_cell(entry_r, entry_c, path_list, matrix, direction)
-
-    print(path_list, end="\n\n")
-
-    for r in matrix:
-        # com os numeros decimais as linhas com numeros acima de 10 ficavam 
-        # maiores que as linhas so com numeros abaixo de 9
-        hex_row = "[" + " ".join(f"{cell:x}" for cell in r) + "]"
-        print(hex_row)
-    print()
+import sys
+from mazegen import AmazingError, MazeGenerator
+from config import Config
+from mazegen.compass import Compass
 
 
 def main() -> None:
-    print("\n\n=== A-Maze-ing ===\n\n")
-
+    """Parses configurations, runs the menu, and saves the maze."""
     try:
-        configs = Config.read_config_file("config.txt")
-    except ValueError as e:
-        print(f"Caught ValueError: {e}")
+        if len(sys.argv) != 2:
+            print("\033c")
+            raise AmazingError("Missing file")
+        configs = Config.read_config_file(sys.argv[1])
+        mazegen = MazeGenerator(configs.width,
+                                configs.height,
+                                configs.perfect,
+                                configs.entry,
+                                configs.exit,
+                                configs.seed,
+                                configs.dfs)
+        run_menu(mazegen)
+        mazegen.save_maze(configs.output_file)
+    except (AmazingError, OSError) as e:
+        return print(f"\033c{str(e).strip()}\n", file=sys.stderr)
 
-    generate_maze(configs)
 
-    # print(configs.KEYS)
+def run_menu(mazegen: MazeGenerator) -> None:
+    """Handles the interactive menu.
 
-    # generate_window()
+    Args:
+        mazegen: The MazeGenerator instance to interact with and render.
+    """
+    color_list: list[str] = ["90", "92", "93", "94", "97"]
+    color_idx: int = 0
+    show_path: bool = False
+
+    msg: str = ""
+    option: int = 1
+    while option != 4:
+        match option:
+            case 1:
+                msg = mazegen.generate_maze()
+                show_path = False
+            case 2:
+                show_path = not show_path
+                if show_path and not mazegen.path:
+                    mazegen.solve_maze()
+            case 3:
+                color_idx = (color_idx + 1) % len(color_list)
+            case _:
+                pass
+
+        render(mazegen, color_list[color_idx], show_path, True, msg)
+
+        try:
+            option = int(input("Option (1-4): "))
+        except ValueError:
+            option = 0
+        except (EOFError, KeyboardInterrupt):
+            option = 4
+
+    render(mazegen, color_list[color_idx], show_path, False, msg)
+
+
+def render(mazegen: MazeGenerator, color: str,
+           show_path: bool, menu: bool, msg: str) -> None:
+    """Clears the screen and prints the maze with its legend.
+
+    Args:
+        mazegen: The MazeGenerator instance containing the maze data.
+        color: The ANSI color code string used for the maze walls.
+        show_path: Whether to display the shortest path on the maze.
+        menu: Whether to print the interactive menu below the maze.
+    """
+    print("\033c", end="")
+    print_canvas(show_path, build_canvas(color, mazegen, show_path))
+    print(f"\n{msg}")
+
+    if not menu:
+        return
+    print(" ╭─                                                           ─╮\n"
+          " │    =================== A-Maze-ing ======================    │\n"
+          " │                                                             │\n"
+          " │    1. Generate new maze       2. Show/Hide shortest path    │\n"
+          " │                                                             │\n"
+          " │    3. Change wall color       4. Quit n' Save               │\n"
+          " │                                                             │\n"
+          " ╰─                                                           ─╯\n"
+          )
+
+
+def build_canvas(color: str, mazegen: MazeGenerator,
+                 show_path: bool = False) -> list[list[str]]:
+    """Builds a 2D colored character grid representing the maze.
+
+    Args:
+        color: The ANSI color code string used for the maze walls.
+        mazegen: The MazeGenerator instance with the maze layout and path.
+        show_path: Whether to render the shortest path onto the canvas.
+
+    Returns:
+        A 2D list of ANSI-formatted strings representing the visual grid.
+    """
+    canvas_matrix: list[list[str]] = [
+        [(f"\033[{color}m" + "██" + "\033[0m")
+            for _ in range(multiplier(mazegen.width))]
+        for _ in range(multiplier(mazegen.height))
+    ]
+
+    for r in range(mazegen.height):
+        canvas_r = multiplier(r)
+        for c in range(mazegen.width):
+            canvas_c = multiplier(c)
+
+            if (r, c) in mazegen.logo:
+                if color != "97":
+                    canvas_matrix[canvas_r][canvas_c] = (
+                        "\033[99m" + "██" + "\033[0m")
+                else:
+                    canvas_matrix[canvas_r][canvas_c] = (
+                        "\033[94m" + "██" + "\033[0m")
+            elif (c, r) == mazegen.entry:
+                canvas_matrix[canvas_r][canvas_c] = (
+                    "\033[96m" + "██" + "\033[0m")
+            elif (c, r) == mazegen.exit:
+                canvas_matrix[canvas_r][canvas_c] = (
+                    "\033[91m" + "██" + "\033[0m")
+            elif mazegen.matrix[r][c] == 15:
+                pass
+            else:
+                canvas_matrix[canvas_r][canvas_c] = "  "
+
+            cell_value = mazegen.matrix[r][c]
+            if not cell_value & Compass._N:
+                canvas_matrix[canvas_r - 1][canvas_c] = "  "
+            if not cell_value & Compass._E:
+                canvas_matrix[canvas_r][canvas_c + 1] = "  "
+            if not cell_value & Compass._S:
+                canvas_matrix[canvas_r + 1][canvas_c] = "  "
+            if not cell_value & Compass._W:
+                canvas_matrix[canvas_r][canvas_c - 1] = "  "
+
+    if show_path and len(mazegen.path) > 2:
+        for c, r in mazegen.path[1:-1]:
+            canvas_matrix[multiplier(r)][multiplier(c)] = (
+                "\033[95m" + "██" + "\033[0m")
+
+    return canvas_matrix
+
+
+def multiplier(val: int) -> int:
+    """Converts the maze matrix grid coordinate into a canvas-sized coordinate.
+
+    Args:
+        val: The row or column index in the logical maze grid.
+
+    Returns:
+        The corresponding index in the expanded visual canvas grid.
+    """
+    return (val * 2) + 1
+
+
+def print_canvas(show_path: bool, canvas_matrix: list[list[str]]) -> None:
+    """Outputs the maze canvas and its legend text.
+
+    Args:
+        path_len: Length of the shortest path (0 if hidden).
+        canvas_matrix: The 2D list of strings representing the rendered maze.
+    """
+    for row in canvas_matrix:
+        print("".join(row))
+
+    print("\n\033[96m" + "██" + "\033[0m" + " Entry\t"
+          "\033[91m" + "██" + "\033[0m" + " Exit\t\t"
+          "\033[99m" + "██" + "\033[0m" + " 42 Logo\t", end="")
+
+    if show_path:
+        print("  \033[95m" + "██" + "\033[0m" + " Shortest Path", end="")
+
+
+def change_algorithm(mazegen: MazeGenerator) -> None:
+    """Toggles between DFS and Prim's generation algorithms and regenerates.
+
+    Args:
+        mazegen: The MazeGenerator instance whose algorithm will be toggled.
+    """
+    mazegen.dfs = not mazegen.dfs
+    mazegen.generate_maze()
 
 
 if __name__ == "__main__":
     main()
-
-
-
-"""
-import mlx
-
-
-def close_program(param: list) -> int:
-    # Fecha a janela de forma limpa e encerra o programa sem crashar.
-    # param[0] é o objeto m, param[1] é o win_ptr
-    m, win_ptr = param[0], param[1]
-    print("\n👋 A fechar a janela e a terminar o programa...")
-    m.mlx_destroy_window(m.mlx_init(), win_ptr)
-    sys.exit(0)
-
-
-def handle_keyboard(keycode: int, param: list) -> int:
-    # Gere as teclas premidas. No Linux/WSL, a tecla ESC costuma ser a 65307.
-    # ESC keycodes comuns: 65307 (Linux/WSL) ou 53 (macOS)
-    if keycode in (65307, 53):
-        close_program(param)
-    return 0
-
-def generate_window() -> None:
-    try:
-        title = "A-Maze-ing"
-        # 1. Instanciar o motor gráfico (chama o construtor vazio)
-        m = mlx.Mlx()
-        # 2. Inicializar o ponteiro interno da MLX
-        mlx_ptr = m.mlx_init()
-        if not mlx_ptr:
-            print("Erro: Falha ao executar mlx_init().", file=sys.stderr)
-            sys.exit(1)
-        # 3. Criar a janela gráfica
-        # Parâmetros: (mlx_ptr, largura, altura, título)
-        # Exemplo: Janela de 640x480 píxeis
-        win_ptr = m.mlx_new_window(mlx_ptr, 640, 480, title)
-        # Criamos uma lista para passar os ponteiros como parâmetro para as funções de fecho
-        ctx = [m, win_ptr]
-        # 1. Gancho para o botão "X" da janela (Evento 17 = DestroyNotify no X11)
-        # O terceiro parâmetro é a máscara do evento (0 no Linux para este evento)
-        m.mlx_hook(win_ptr, 17, 0, close_program, ctx)
-
-        # 2. Gancho para o teclado (Capturar a tecla ESC)
-        m.mlx_key_hook(win_ptr, handle_keyboard, ctx)
-
-        # Exemplo rápido: Pinta um píxel vermelho no centro para testar
-        m.mlx_pixel_put(mlx_ptr, win_ptr, 320, 240, 0x00FF0000)
-
-        m.mlx_loop_exit(mlx_ptr)
-
-        m.mlx_destroy_window(mlx_ptr, win_ptr)
-
-        m.mlx_loop(mlx_ptr)
-    except Exception as e:
-        print(f"Erro no motor gráfico: {e}", file=sys.stderr)
-        sys.exit(1)
-"""
