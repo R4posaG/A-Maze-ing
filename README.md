@@ -2,12 +2,6 @@
 
 # A-Maze-ing
 
-<img width="1173" height="971" alt="image" src="https://github.com/user-attachments/assets/bc41b658-55c7-4e4c-814a-213b80e27e97" />
-
-<img width="612" height="587" alt="image" src="https://github.com/user-attachments/assets/8ef8fb80-b284-4032-a928-408b6002c963" />
-
-<img width="332" height="415" alt="image" src="https://github.com/user-attachments/assets/ec687992-67d5-4965-914b-f34db97eda3a" />
-
 
 ## Description
 **A-Maze-ing** is a procedural maze generator, pathfinding solver, and interactive terminal visualizer written in pure Python. Given a configuration file, the application builds either a perfect spanning-tree maze (`PERFECT=True`) or a braided, multi-path Pac-Man style arena (`PERFECT=False`) featuring an embedded `"42"` wall signature, finds the shortest route between entry and exit using Breadth-First Search (BFS), renders the maze in color using ANSI escape codes, and exports the grid and solution in hexadecimal format.
@@ -203,3 +197,11 @@ generator.save_maze("<file_name>.txt")
 * **Maze Generation Algorithms:** [Jamis Buck — Maze Generation: Recursive Backtracking](https://jamisbuck.org) (used to study the Recursive Backtracker spanning-tree algorithm).
 * **ANSI Escape Sequences:** [ANSI Escape Code Reference](https://wikipedia.org)
 * **Use of AI:** AI assistance was used strictly as an architectural sounding board and debugging guide (explaining BFS queue theory, bitwise masking concepts, `pyproject.toml` structure, and reviewing edge cases) without generating code solutions.
+
+## Screenshots
+
+<img width="612" height="587" alt="image" src="https://github.com/user-attachments/assets/8ef8fb80-b284-4032-a928-408b6002c963" />
+
+<img width="332" height="415" alt="image" src="https://github.com/user-attachments/assets/ec687992-67d5-4965-914b-f34db97eda3a" />
+
+<img width="1173" height="971" alt="image" src="https://github.com/user-attachments/assets/bc41b658-55c7-4e4c-814a-213b80e27e97" />
